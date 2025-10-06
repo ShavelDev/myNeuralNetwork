@@ -23,17 +23,17 @@ class Neuron:
         return 1 - math.tanh(x)**2
 
     # #2d weights, 1d prev layer
-    # def calculateSum(self, prevLayer, weights):
-    #     self.output = 0
-    #     for i in range(0, len(weights)):
-
-    #         prevNeuron = prevLayer[i]
-    #         self.output += weights[i][self.myIndex] * self.getTransferFunction(prevNeuron.output)
-
     def calculateSum(self, prevLayer, weights):
-        # reset before each forward pass
-        prev_outputs = np.array([n.getTransferFunction(n.output) for n in prevLayer])
-        self.output = np.dot(prev_outputs, [w[self.myIndex] for w in weights])
+        self.output = 0
+        for i in range(0, len(weights)):
+
+            prevNeuron = prevLayer[i]
+            self.output += weights[i][self.myIndex] * self.getTransferFunction(prevNeuron.output)
+
+    # def calculateSum(self, prevLayer, weights):
+    #     # reset before each forward pass
+    #     prev_outputs = np.array([n.getTransferFunction(n.output) for n in prevLayer])
+    #     self.output = np.dot(prev_outputs, [w[self.myIndex] for w in weights])
 
     # def calculateErrors(self, nextLayer, weights):
     #     errorSum: float = 0
@@ -58,7 +58,9 @@ class Neuron:
 
 
     def calculateErrorsLastLayer(self, expectedVal):
-        self.error = (self.getTransferFunction(self.output) - expectedVal) * self.getTransferFunctionDerivative(self.output)
+        prediction = self.getTransferFunction(self.output)
+        
+        self.error = (prediction - expectedVal) * self.getTransferFunctionDerivative(self.output)
 
     def feedInput(self, input):
         self.output = input
@@ -79,10 +81,19 @@ class NeuralNetwork:
         self.neurons = [[Neuron(i, topology[j-1] if j >0 else 0) for i in range(l)] for j, l in enumerate(topology)]
 
 
-        for i in range(0,len(topology)-1):
+        # for i in range(0,len(topology)-1):
+        #     self.weights.append([])
+        #     for j in range(0,topology[i]):
+        #         self.weights[i].append(np.random.rand(topology[i+1]) * 2 - 1)
+        # print("nn initialized")
+
+        self.weights = []
+        for i in range(0, len(topology)-1):
             self.weights.append([])
-            for j in range(0,topology[i]):
-                self.weights[i].append(np.random.rand(topology[i+1]) * 2 - 1)
+            # Better initialization: Xavier initialization
+            limit = np.sqrt(6 / (topology[i] + topology[i+1]))
+            for j in range(0, topology[i]):
+                self.weights[i].append(np.random.uniform(-limit, limit, topology[i+1]))
         print("nn initialized")
 
 
@@ -159,7 +170,7 @@ from tensorflow.keras.utils import to_categorical
 # ----------------------
 (x_train, y_train), (x_test, y_test) = tf.keras.datasets.mnist.load_data()
 
-x_train, y_train = x_train[:5000], y_train[:5000]
+x_train, y_train = x_train[:1000], y_train[:1000]
 x_test, y_test = x_test[:1000], y_test[:1000]
 
 # normalize images 0-1
